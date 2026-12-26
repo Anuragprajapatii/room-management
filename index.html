@@ -1,777 +1,1087 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Him River Resort Dashboard</title>
-    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-    <!-- <link rel="stylesheet" href="style.css"> -->
-    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Him River Resort & Cafe Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { padding-bottom: 84px; background-color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 8px); }
+    @keyframes pulse-mic {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.09); }
+    }
+    .mic-listening {
+      background-color: #dc2626 !important;
+      color: #ffffff !important;
+      animation: pulse-mic 0.9s infinite;
+    }
+  </style>
 </head>
-<style>
-  /* Basic styling (Tailwind handles most of it, this is for overall page and hidden states) */
-body {
-    font-family: 'Inter', sans-serif; /* Fallback to sans-serif */
-}
+<body class="text-slate-800 antialiased">
 
-/* Ensure modals are hidden by default and correctly shown by JS */
-#bookingModal.hidden,
-#confirmationModal.hidden {
-    display: none;
-}
-
-#bookingModal,
-#confirmationModal {
-    display: flex; /* Overrides hidden to show them when .hidden is removed */
-}
-</style>
-<body class="font-sans antialiased text-gray-800">
-    <div id="app" class="min-h-screen bg-gray-100 font-inter">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-teal-700 text-white shadow-sm">
+    <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <button id="backBtn" onclick="goBackFromPerson()" class="hidden p-1.5 -ml-1.5 rounded-full hover:bg-teal-600 active:scale-95 transition">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <div>
+          <h1 id="headerTitle" class="text-lg font-bold leading-tight">Him River Resort</h1>
+          <p id="headerSubtitle" class="text-xs text-teal-100">Resort & Cafe Manager</p>
         </div>
-
-    <div id="bookingModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
-        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg relative">
-            <h3 id="bookingModalTitle" class="text-2xl font-bold mb-6 text-gray-800"></h3>
-            <button id="closeBookingModalBtn" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-3xl font-light" aria-label="Close">
-                &times;
-            </button>
-            <form id="bookingForm" class="space-y-4">
-                <div>
-                    <label for="guestName" class="block text-sm font-medium text-gray-700 mb-1">Guest Name</label>
-                    <input type="text" id="guestName" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required>
-                </div>
-                <div>
-                    <label for="roomIdSelect" class="block text-sm font-medium text-gray-700 mb-1">Room Number</label>
-                    <select id="roomIdSelect" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required>
-                        <option value="">Select a Room</option>
-                        </select>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="checkInDate" class="block text-sm font-medium text-gray-700 mb-1">Check-in Date</label>
-                        <input type="date" id="checkInDate" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required>
-                    </div>
-                    <div>
-                        <label for="checkOutDate" class="block text-sm font-medium text-gray-700 mb-1">Check-out Date</label>
-                        <input type="date" id="checkOutDate" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required>
-                    </div>
-                </div>
-                <div>
-                    <label for="numPersons" class="block text-sm font-medium text-gray-700 mb-1">Number of Persons</label>
-                    <input type="number" id="numPersons" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" min="1" required>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="roomRate" class="block text-sm font-medium text-gray-700 mb-1">Room Rate (₹/person)</label>
-                        <input type="number" id="roomRate" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" min="0" step="0.01" required>
-                    </div>
-                    <div>
-                        <label for="additionalCharges" class="block text-sm font-medium text-gray-700 mb-1">Additional Charges (₹)</label>
-                        <input type="number" id="additionalCharges" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" min="0" step="0.01">
-                    </div>
-                </div>
-                <p id="modalMessage" class="text-red-600 text-center text-sm hidden"></p>
-                <button type="submit" id="saveBookingBtn" class="w-full bg-blue-600 text-white py-2.5 rounded-lg font-semibold text-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-300 ease-in-out">
-                    Add Booking
-                </button>
-            </form>
-        </div>
+      </div>
+      <!-- Voice Language Switch -->
+      <select id="voiceLangSelect" aria-label="Voice language" class="bg-teal-800/80 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-teal-500/50 focus:outline-none">
+        <option value="en-IN">🎤 EN</option>
+        <option value="hi-IN">🎤 HI</option>
+      </select>
     </div>
+  </header>
 
-    <div id="confirmationModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
-        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-sm relative text-center">
-            <h3 class="text-xl font-bold mb-4 text-gray-800">Confirm Action</h3>
-            <p id="confirmMessage" class="text-gray-700 mb-6"></p>
-            <div class="flex justify-center space-x-4">
-                <button id="cancelConfirmBtn" class="px-5 py-2 rounded-lg font-semibold bg-gray-300 text-gray-800 hover:bg-gray-400 transition duration-300">
-                    Cancel
-                </button>
-                <button id="executeConfirmBtn" class="px-5 py-2 rounded-lg font-semibold bg-red-600 text-white hover:bg-red-700 transition duration-300">
-                    Delete
-                </button>
-            </div>
+  <!-- Main Content -->
+  <main class="max-w-lg mx-auto px-4 pt-4">
+
+    <!-- ==================== VIEW 1: HOME ==================== -->
+    <section id="view-home" class="space-y-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div onclick="navigate('resort')" class="bg-gradient-to-br from-teal-700 to-teal-900 text-white rounded-2xl p-4 shadow-md cursor-pointer active:scale-[0.98] transition">
+          <p class="text-[11px] uppercase tracking-wider text-teal-200 font-semibold">Resort Total</p>
+          <p id="homeResortTotal" class="text-2xl font-extrabold mt-1">₹0</p>
+          <p id="homeResortCount" class="text-xs text-teal-200 mt-2">0 accounts</p>
         </div>
+        <div onclick="navigate('cafe')" class="bg-gradient-to-br from-amber-600 to-orange-700 text-white rounded-2xl p-4 shadow-md cursor-pointer active:scale-[0.98] transition">
+          <p class="text-[11px] uppercase tracking-wider text-amber-100 font-semibold">Cafe Total</p>
+          <p id="homeCafeTotal" class="text-2xl font-extrabold mt-1">₹0</p>
+          <p id="homeCafeCount" class="text-xs text-amber-100 mt-2">0 accounts</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-500 font-medium">Combined Money Given</p>
+          <p id="homeCombinedTotal" class="text-2xl font-extrabold text-slate-800">₹0</p>
+        </div>
+        <button onclick="navigate('calendar')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl transition">
+          Open Calendar
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <h2 class="text-sm font-bold text-slate-700 mb-3">Recent Payments</h2>
+        <div id="homeRecentPayments" class="space-y-2.5 text-sm text-slate-500"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-700">Upcoming Events</h2>
+          <button onclick="navigate('calendar')" class="text-xs font-semibold text-indigo-600">View Calendar</button>
+        </div>
+        <div id="homeUpcomingEvents" class="space-y-2.5 text-sm text-slate-500"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SCROLL CALENDAR ==================== -->
+    <section id="view-calendar" class="hidden space-y-3">
+      <div class="grid grid-cols-2 bg-slate-200/80 p-1 rounded-xl sticky top-[62px] z-20 backdrop-blur-sm">
+        <button id="calSwitchResort" onclick="switchCalendarScope('resort')" class="py-2 text-sm font-bold rounded-lg bg-white text-teal-700 shadow-sm transition">
+          Resort Calendar
+        </button>
+        <button id="calSwitchCafe" onclick="switchCalendarScope('cafe')" class="py-2 text-sm font-bold rounded-lg text-slate-600 transition">
+          Cafe Calendar
+        </button>
+      </div>
+
+      <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-500 uppercase bg-white rounded-xl py-2.5 border border-slate-200 sticky top-[112px] z-20 shadow-sm">
+        <div class="text-red-500">Sun</div>
+        <div>Mon</div>
+        <div>Tue</div>
+        <div>Wed</div>
+        <div>Thu</div>
+        <div>Fri</div>
+        <div>Sat</div>
+      </div>
+
+      <div id="scrollCalendarContainer" class="space-y-4 pb-4"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: ACCOUNTS LIST (RESORT / CAFE) ==================== -->
+    <section id="view-accounts" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 id="accountsSectionTitle" class="text-base font-bold text-slate-800">Resort Accounts</h2>
+          <p id="accountsSectionTotal" class="text-xs text-slate-500 font-medium">Total given: ₹0</p>
+        </div>
+        <button onclick="openAddPersonModal()" id="addPersonBtn" class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          Add Person
+        </button>
+      </div>
+
+      <div id="accountsList" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: PERSON DETAIL ==================== -->
+    <section id="view-person" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-500 font-medium">Total Money Given Till Now</p>
+          <p id="personTotalAmount" class="text-2xl font-extrabold text-teal-700">₹0</p>
+        </div>
+        <button onclick="deleteCurrentPerson()" class="text-red-600 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+          </svg>
+          Delete
+        </button>
+      </div>
+
+      <form onsubmit="addFinanceEntry(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-800">Add Money Given</h3>
+          <span class="text-[11px] text-slate-400">Type or tap 🎤</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="col-span-2">
+            <label class="block text-xs font-medium text-slate-500 mb-1">Amount (₹) *</label>
+            <div class="flex gap-2">
+              <input id="finAmount" type="number" step="0.01" min="0.01" required placeholder="e.g. 1500" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600 text-sm" />
+              <button type="button" onclick="startVoiceInput('finAmount', this)" class="px-3.5 py-2.5 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 font-bold active:scale-95 transition" title="Speak amount">🎤</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Date *</label>
+            <input id="finDate" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Time *</label>
+            <input id="finTime" type="time" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600 text-sm" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-medium text-slate-500 mb-1">Note (optional)</label>
+            <div class="flex gap-2">
+              <input id="finNote" type="text" placeholder="e.g. Advance, groceries, fuel" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600 text-sm" />
+              <button type="button" onclick="startVoiceInput('finNote', this)" class="px-3.5 py-2.5 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 font-bold active:scale-95 transition" title="Speak note">🎤</button>
+            </div>
+          </div>
+        </div>
+        <button type="submit" id="saveMoneyBtn" class="w-full bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white font-semibold py-2.5 rounded-xl text-sm transition">
+          Save Money Entry
+        </button>
+      </form>
+
+      <div class="space-y-2.5">
+        <h3 class="text-sm font-bold text-slate-700 px-1">Payment History</h3>
+        <div id="personFinanceList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FLOATING GLOBAL VOICE COMMAND BUTTON ==================== -->
+  <button id="globalVoiceBtn" onclick="startGlobalVoiceCommand()" title="Voice Command Assistant"
+    class="fixed right-4 bottom-20 z-50 w-14 h-14 rounded-full bg-slate-900 text-white shadow-xl flex items-center justify-center text-2xl active:scale-95 transition border-2 border-white">
+    🎤
+  </button>
+
+  <!-- Voice Status Toast -->
+  <div id="voiceToast" class="hidden fixed left-4 right-4 bottom-36 z-50 max-w-sm mx-auto bg-slate-900 text-white text-sm px-4 py-3 rounded-2xl shadow-xl border border-slate-700 text-center">
+    <p id="voiceToastTitle" class="font-bold text-teal-300 text-xs uppercase tracking-wider mb-0.5">Listening...</p>
+    <p id="voiceToastMsg" class="text-sm">Say: "add event shadi on 24 January 2027"</p>
+  </div>
+
+  <!-- ==================== MODAL: ADD PERSON ==================== -->
+  <div id="addPersonModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 id="addPersonModalTitle" class="text-base font-bold text-slate-800">Add Person</h3>
+        <button onclick="closeAddPersonModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="addPerson(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">Full Name *</label>
+          <div class="flex gap-2">
+            <input id="newPersonName" type="text" required placeholder="e.g. Rahul Sharma" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600 text-sm" />
+            <button type="button" onclick="startVoiceInput('newPersonName', this)" class="px-3.5 py-2.5 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 font-bold active:scale-95 transition">🎤</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">Role / Note (optional)</label>
+          <div class="flex gap-2">
+            <input id="newPersonRole" type="text" placeholder="e.g. Staff, Chef, Vendor" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-teal-600 text-sm" />
+            <button type="button" onclick="startVoiceInput('newPersonRole', this)" class="px-3.5 py-2.5 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 font-bold active:scale-95 transition">🎤</button>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeAddPersonModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-teal-600 text-white font-semibold text-sm">Add Account</button>
+        </div>
+      </form>
     </div>
+  </div>
 
-    <script>
-      // Firebase configuration (replace with your actual config)
-const firebaseConfig = {
-    apiKey: "AIzaSyCOWInQssbPAQKcwzTK8Bjoy-amwlpnnRo",
-    authDomain: "room-management-a5201.firebaseapp.com",
-    projectId: "room-management-a5201",
-    storageBucket: "room-management-a5201.firebasestorage.app",
-    messagingSenderId: "154451878301",
-    appId: "1:154451878301:web:5d56dba2eadfd4dad1cf74",
-    databaseURL: "https://room-management-a5201-default-rtdb.firebaseio.com/"
-};
-
-// Global Firebase instances and state
-let firebaseApp;
-let auth;
-let db;
-let currentUser = null;
-let rooms = [];
-let bookings = [];
-let selectedRoom = null;
-let currentBooking = null;
-let bookingToDelete = null;
-
-// DOM Elements
-const appDiv = document.getElementById('app');
-const bookingModal = document.getElementById('bookingModal');
-const closeBookingModalBtn = document.getElementById('closeBookingModalBtn');
-const bookingModalTitle = document.getElementById('bookingModalTitle');
-const bookingForm = document.getElementById('bookingForm');
-const guestNameInput = document.getElementById('guestName');
-const roomIdSelect = document.getElementById('roomIdSelect');
-const checkInDateInput = document.getElementById('checkInDate');
-const checkOutDateInput = document.getElementById('checkOutDate');
-const numPersonsInput = document.getElementById('numPersons');
-const roomRateInput = document.getElementById('roomRate');
-const additionalChargesInput = document.getElementById('additionalCharges');
-const saveBookingBtn = document.getElementById('saveBookingBtn');
-const modalMessageElement = document.getElementById('modalMessage');
-
-const confirmationModal = document.getElementById('confirmationModal');
-const confirmMessageElement = document.getElementById('confirmMessage');
-const cancelConfirmBtn = document.getElementById('cancelConfirmBtn');
-const executeConfirmBtn = document.getElementById('executeConfirmBtn');
-
-// Room type color mapping for UI
-const roomTypeColors = {
-    'Mud House': { bg: 'bg-indigo-100', text: 'text-indigo-800' },
-    'Standard Deluxe': { bg: 'bg-blue-100', text: 'text-blue-800' },
-    'Standard River View': { bg: 'bg-green-100', text: 'text-green-800' },
-    'Family Room': { bg: 'bg-purple-100', text: 'text-purple-800' },
-    'River View': { bg: 'bg-pink-100', text: 'text-pink-800' },
-    'default': { bg: 'bg-gray-100', text: 'text-gray-700' },
-};
-
-// SVG Icons (equivalent to Lucide React)
-const PlusCircleIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-circle">
-    <circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/>
-</svg>`;
-const EditIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-edit">
-    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"/>
-</svg>`;
-const TrashIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash">
-    <path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-</svg>`;
-const LogOutIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out">
-    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="17 16 22 12 17 8"/><line x1="22" x2="10" y1="12" y2="12"/>
-</svg>`;
-
-// --- Utility Functions ---
-
-function calculateGST(roomRate) {
-    if (roomRate > 7500) {
-        return roomRate * 0.18; // 18% GST
-    } else {
-        return roomRate * 0.12; // 12% GST
-    }
-}
-
-function showModal(modalElement) {
-    modalElement.classList.remove('hidden');
-}
-
-function hideModal(modalElement) {
-    modalElement.classList.add('hidden');
-}
-
-function showMessage(element, msg, isError = true) {
-    element.textContent = msg;
-    element.classList.remove('hidden');
-    element.classList.toggle('text-red-600', isError);
-    element.classList.toggle('text-green-600', !isError);
-}
-
-function hideMessage(element) {
-    element.textContent = '';
-    element.classList.add('hidden');
-}
-
-// --- Firebase Initialization ---
-function initializeFirebase() {
-    try {
-        firebaseApp = firebase.initializeApp(firebaseConfig);
-        auth = firebase.auth();
-        db = firebase.database();
-
-        auth.onAuthStateChanged((user) => {
-            currentUser = user;
-            renderApp(); // Re-render the app based on auth state
-        });
-    } catch (e) {
-        console.error("Firebase initialization failed:", e);
-        appDiv.innerHTML = `<div class="flex items-center justify-center min-h-screen bg-red-100 text-red-700 p-4 rounded-lg">
-            Failed to initialize Firebase. Please check your configuration.
-        </div>`;
-    }
-}
-
-// --- Auth Screen Functions ---
-function renderAuthScreen() {
-    appDiv.innerHTML = `
-        <div class="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-400 to-indigo-600 p-4">
-            <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
-                <h2 class="text-3xl font-bold text-center mb-6 text-gray-800">
-                    Him River Resort - Dashboard
-                </h2>
-                <form id="authForm" class="space-y-5">
-                    <div>
-                        <label for="authEmail" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                        <input
-                            type="email"
-                            id="authEmail"
-                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 transition duration-200"
-                            placeholder="your@example.com"
-                            required
-                        />
-                    </div>
-                    <div>
-                        <label for="authPassword" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                        <input
-                            type="password"
-                            id="authPassword"
-                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 transition duration-200"
-                            placeholder="••••••••"
-                            required
-                        />
-                    </div>
-                    <p id="authErrorMessage" class="text-red-600 text-sm text-center hidden"></p>
-                    <button
-                        type="submit"
-                        id="authSubmitBtn"
-                        class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold text-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-300 ease-in-out transform hover:scale-105"
-                    >
-                        Login
-                    </button>
-                    <p class="text-center text-gray-600 text-sm mt-4">
-                        Don't have an account?
-                        <button
-                            type="button"
-                            id="toggleAuthModeBtn"
-                            class="text-blue-600 hover:text-blue-800 font-medium transition duration-200"
-                        >
-                            Register here
-                        </button>
-                    </p>
-                </form>
-            </div>
+  <!-- ==================== MODAL: DAY EVENTS ==================== -->
+  <div id="dayModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-4 shadow-xl max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="dayModalTitle" class="text-base font-bold text-slate-800">Events</h3>
+          <p id="dayModalSubtitle" class="text-xs text-slate-500"></p>
         </div>
-    `;
+        <button onclick="closeDayModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
 
-    const authForm = document.getElementById('authForm');
-    const authEmailInput = document.getElementById('authEmail');
-    const authPasswordInput = document.getElementById('authPassword');
-    const authSubmitBtn = document.getElementById('authSubmitBtn');
-    const toggleAuthModeBtn = document.getElementById('toggleAuthModeBtn');
-    const authErrorMessage = document.getElementById('authErrorMessage');
+      <div id="dayEventsList" class="space-y-2"></div>
 
-    let isRegistering = false;
+      <form onsubmit="addEventForSelectedDay(event)" class="pt-3 border-t border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Add New Event</h4>
+          <span class="text-[11px] text-slate-400">Type or tap 🎤</span>
+        </div>
+        <div class="flex gap-2">
+          <input id="dayEvTitle" type="text" required placeholder="Event title (e.g. Booking, Staff duty)" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-indigo-600 text-sm" />
+          <button type="button" onclick="startVoiceInput('dayEvTitle', this)" class="px-3.5 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold active:scale-95 transition">🎤</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="dayEvTime" type="time" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-indigo-600 text-sm" />
+          <div class="flex gap-1.5">
+            <input id="dayEvNote" type="text" placeholder="Note (opt)" class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-indigo-600 text-sm" />
+            <button type="button" onclick="startVoiceInput('dayEvNote', this)" class="px-2.5 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold active:scale-95 transition">🎤</button>
+          </div>
+        </div>
+        <button type="submit" id="saveEventBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+          Save Event
+        </button>
+      </form>
+    </div>
+  </div>
 
-    authForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        hideMessage(authErrorMessage);
-        authSubmitBtn.textContent = 'Processing...';
-        authSubmitBtn.disabled = true;
+  <!-- ==================== BOTTOM NAVIGATION ==================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 safe-bottom shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+    <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+      <button id="nav-home" onclick="navigate('home')" class="flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-teal-700 transition">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/>
+        </svg>
+        <span>Home</span>
+      </button>
 
-        const email = authEmailInput.value;
-        const password = authPasswordInput.value;
+      <button id="nav-calendar" onclick="navigate('calendar')" class="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+        <span>Calendar</span>
+      </button>
 
-        try {
-            if (isRegistering) {
-                await auth.createUserWithEmailAndPassword(email, password);
-            } else {
-                await auth.signInWithEmailAndPassword(email, password);
-            }
-        } catch (error) {
-            console.error("Authentication error:", error);
-            showMessage(authErrorMessage, error.message);
-        } finally {
-            authSubmitBtn.textContent = isRegistering ? 'Register' : 'Login';
-            authSubmitBtn.disabled = false;
-        }
-    });
+      <button id="nav-resort" onclick="navigate('resort')" class="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+        </svg>
+        <span>Resort</span>
+      </button>
 
-    toggleAuthModeBtn.addEventListener('click', () => {
-        isRegistering = !isRegistering;
-        authSubmitBtn.textContent = isRegistering ? 'Register' : 'Login';
-        toggleAuthModeBtn.textContent = isRegistering ? 'Login here' : 'Register here';
-        hideMessage(authErrorMessage);
-    });
-}
+      <button id="nav-cafe" onclick="navigate('cafe')" class="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h13a3 3 0 010 6H3v-6zm13 0h2a2 2 0 010 4h-2M5 19h10M8 4v3m4-3v3"/>
+        </svg>
+        <span>Cafe</span>
+      </button>
+    </div>
+  </nav>
 
-// --- Dashboard Screen Functions ---
+  <script>
+    const STORAGE_KEY = 'resort_cafe_app_v2';
+    let appData = loadData();
+    let activeScope = 'resort';
+    let calendarScope = 'resort';
+    let currentPersonId = null;
+    let selectedDateStr = null;
+    let toastTimer = null;
 
-function getRoomStatus(roomId) {
-    const now = new Date();
-    const roomBookings = bookings.filter(b => b.roomId === roomId);
-
-    for (const booking of roomBookings) {
-        const checkIn = new Date(booking.checkInDate);
-        const checkOut = new Date(booking.checkOutDate);
-
-        if (checkIn <= now && now < checkOut) {
-            return { status: 'occupied', guestName: booking.guestName };
-        }
-        if (now < checkIn) {
-            return { status: 'booked', guestName: booking.guestName, checkIn: booking.checkInDate };
-        }
-    }
-    return { status: 'available' };
-}
-
-async function handleLogout() {
-    try {
-        await auth.signOut();
-    } catch (error) {
-        console.error("Error logging out:", error);
-        // Display error to user if needed
-    }
-}
-
-function openBookingModal(room = null, booking = null) {
-    selectedRoom = room;
-    currentBooking = booking;
-    hideMessage(modalMessageElement);
-
-    if (currentBooking) {
-        bookingModalTitle.textContent = 'Edit Booking';
-        guestNameInput.value = currentBooking.guestName;
-        roomIdSelect.value = currentBooking.roomId;
-        checkInDateInput.value = currentBooking.checkInDate;
-        checkOutDateInput.value = currentBooking.checkOutDate;
-        numPersonsInput.value = currentBooking.numPersons;
-        roomRateInput.value = currentBooking.roomRate;
-        additionalChargesInput.value = currentBooking.additionalCharges;
-        saveBookingBtn.textContent = 'Update Booking';
-    } else {
-        bookingModalTitle.textContent = selectedRoom ? `Book Room ${selectedRoom.number}` : 'Add New Booking';
-        guestNameInput.value = '';
-        roomIdSelect.value = selectedRoom ? selectedRoom.id : '';
-        checkInDateInput.value = '';
-        checkOutDateInput.value = '';
-        numPersonsInput.value = '';
-        roomRateInput.value = ''; // Keep empty for new booking
-        additionalChargesInput.value = '';
-        saveBookingBtn.textContent = 'Add Booking';
+    // ---------- Toast Helper ----------
+    function showVoiceToast(title, msg, autoHideMs = 3500) {
+      const toast = document.getElementById('voiceToast');
+      document.getElementById('voiceToastTitle').textContent = title;
+      document.getElementById('voiceToastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      if (autoHideMs > 0) {
+        toastTimer = setTimeout(() => toast.classList.add('hidden'), autoHideMs);
+      }
     }
 
-    // Populate room options in the select dropdown
-    roomIdSelect.innerHTML = '<option value="">Select a Room</option>';
-    rooms.forEach(roomOption => {
-        const option = document.createElement('option');
-        option.value = roomOption.id;
-        option.textContent = `${roomOption.type} - Room ${roomOption.number}`;
-        roomIdSelect.appendChild(option);
-    });
+    // ---------- Global Voice Command Assistant ----------
+    let activeRecognition = null;
 
-    // Ensure the pre-selected room (if any) is correctly shown
-    if (selectedRoom) {
-        roomIdSelect.value = selectedRoom.id;
-    }
-
-    showModal(bookingModal);
-}
-
-function closeBookingModal() {
-    hideModal(bookingModal);
-    selectedRoom = null;
-    currentBooking = null;
-    hideMessage(modalMessageElement);
-}
-
-async function handleSaveBooking(e) {
-    e.preventDefault();
-    hideMessage(modalMessageElement);
-
-    const guestName = guestNameInput.value.trim();
-    const roomId = roomIdSelect.value;
-    const checkInDate = checkInDateInput.value;
-    const checkOutDate = checkOutDateInput.value;
-    const numPersons = parseInt(numPersonsInput.value, 10);
-    const roomRate = parseFloat(roomRateInput.value);
-    const additionalCharges = parseFloat(additionalChargesInput.value) || 0;
-
-    if (!guestName || !roomId || !checkInDate || !checkOutDate || isNaN(roomRate) || isNaN(numPersons) || numPersons <= 0 || roomRate <= 0) {
-        showMessage(modalMessageElement, "Please fill in all required fields and ensure numeric values are valid.");
+    function startGlobalVoiceCommand() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert('Voice commands are not supported in this browser. Please use Google Chrome.');
         return;
+      }
+
+      if (activeRecognition) {
+        activeRecognition.stop();
+        activeRecognition = null;
+      }
+
+      const btn = document.getElementById('globalVoiceBtn');
+      const lang = document.getElementById('voiceLangSelect').value || 'en-IN';
+      const recognition = new SpeechRecognition();
+      activeRecognition = recognition;
+      recognition.lang = lang;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      btn.classList.add('mic-listening');
+      showVoiceToast('Listening...', 'Try: "add event shadi on 24 January 2027"', 0);
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript.trim();
+        processGlobalVoiceCommand(transcript);
+      };
+
+      recognition.onerror = () => {
+        showVoiceToast('Voice Error', 'Could not hear clearly. Please allow mic access and try again.', 3500);
+      };
+
+      recognition.onend = () => {
+        btn.classList.remove('mic-listening');
+        activeRecognition = null;
+      };
+
+      recognition.start();
     }
-    if (new Date(checkOutDate) <= new Date(checkInDate)) {
-        showMessage(modalMessageElement, "Check-out date must be after check-in date.");
-        return;
+
+    function parseSpokenDate(text) {
+      const lower = text.toLowerCase();
+      const now = new Date();
+
+      if (lower.includes('today')) {
+        return { dateStr: getTodayStr(), matched: 'today' };
+      }
+      if (lower.includes('tomorrow')) {
+        const t = new Date(now);
+        t.setDate(t.getDate() + 1);
+        return {
+          dateStr: `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`,
+          matched: 'tomorrow'
+        };
+      }
+
+      const months = {
+        jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2,
+        apr: 3, april: 3, may: 4, jun: 5, june: 5,
+        jul: 6, july: 6, aug: 7, august: 7, sep: 8, sept: 8, september: 8,
+        oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11
+      };
+
+      // Matches "24 January 2027", "24th Jan", "24 January"
+      const m1 = lower.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+(\d{4}))?\b/);
+      if (m1) {
+        const day = parseInt(m1[1], 10);
+        const month = months[m1[2]];
+        const year = m1[3] ? parseInt(m1[3], 10) : now.getFullYear();
+        return {
+          dateStr: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+          matched: m1[0]
+        };
+      }
+
+      // Matches "January 24 2027"
+      const m2 = lower.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(\d{4}))?\b/);
+      if (m2) {
+        const month = months[m2[1]];
+        const day = parseInt(m2[2], 10);
+        const year = m2[3] ? parseInt(m2[3], 10) : now.getFullYear();
+        return {
+          dateStr: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+          matched: m2[0]
+        };
+      }
+
+      // Matches numeric "24/01/2027" or "24-01-2027"
+      const m3 = lower.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
+      if (m3) {
+        const day = parseInt(m3[1], 10);
+        const month = parseInt(m3[2], 10) - 1;
+        const year = parseInt(m3[3], 10);
+        return {
+          dateStr: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+          matched: m3[0]
+        };
+      }
+
+      return null;
     }
 
-    const checkIn = new Date(checkInDate);
-    const checkOut = new Date(checkOutDate);
-    const diffTime = Math.abs(checkOut - checkIn);
-    const totalNights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    function processGlobalVoiceCommand(rawText) {
+      // Strip quotes and trailing punctuation from speech transcript
+      const text = rawText.replace(/["""'.,!?]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const lower = text.toLowerCase();
 
-    const baseRoomRateBooking = (roomRate * numPersons * totalNights);
-    const gstAmount = calculateGST(baseRoomRateBooking);
+      // 1. Navigation commands
+      if (/^(open|go to|show)\s+home/.test(lower)) {
+        navigate('home');
+        return showVoiceToast('Done', 'Opened Home');
+      }
+      if (/^(open|go to|show)\s+(cafe\s+)?calendar/.test(lower)) {
+        calendarScope = lower.includes('cafe') ? 'cafe' : 'resort';
+        navigate('calendar');
+        return showVoiceToast('Done', `Opened ${calendarScope === 'cafe' ? 'Cafe' : 'Resort'} Calendar`);
+      }
+      if (/^(open|go to|show)\s+cafe/.test(lower)) {
+        navigate('cafe');
+        return showVoiceToast('Done', 'Opened Cafe Accounts');
+      }
+      if (/^(open|go to|show)\s+resort/.test(lower)) {
+        navigate('resort');
+        return showVoiceToast('Done', 'Opened Resort Accounts');
+      }
 
-    const bookingData = {
-        guestName,
-        roomId,
-        checkInDate,
-        checkOutDate,
-        numPersons,
-        roomRate,
-        additionalCharges,
-        gstAmount: parseFloat(gstAmount.toFixed(2)),
-        totalAmount: parseFloat((baseRoomRateBooking + additionalCharges + gstAmount).toFixed(2)),
-    };
+      // 2. Add Money command: "add 500 to Rahul for tea"
+      const moneyMatch = text.match(/add\s+(?:rs\.?|rupees|₹)?\s*(\d+(?:\.\d+)?)\s+(?:to|for)\s+([a-zA-Z\s]+?)(?:\s+for\s+(.+))?$/i);
+      if (moneyMatch) {
+        const amount = parseFloat(moneyMatch[1]);
+        const personName = moneyMatch[2].trim();
+        const note = (moneyMatch[3] || 'Added by voice').trim();
 
-    try {
-        if (currentBooking) {
-            // Update existing booking
-            const bookingRef = firebase.database().ref(`data/resortBookings/${currentBooking.id}`);
-            await bookingRef.set(bookingData);
-            showMessage(modalMessageElement, "Booking updated successfully!", false);
+        let targetScope = activeScope;
+        let person = getPeopleList('resort').find(p => p.name.toLowerCase().includes(personName.toLowerCase()));
+        if (person) {
+          targetScope = 'resort';
         } else {
-            // Add new booking
-            const newBookingRef = firebase.database().ref('data/resortBookings').push();
-            await newBookingRef.set(bookingData);
-            showMessage(modalMessageElement, "Booking added successfully!", false);
+          person = getPeopleList('cafe').find(p => p.name.toLowerCase().includes(personName.toLowerCase()));
+          if (person) targetScope = 'cafe';
         }
-        setTimeout(() => closeBookingModal(), 1500); // Close after a short delay
-    } catch (error) {
-        console.error("Error saving booking:", error);
-        showMessage(modalMessageElement, "Error saving booking: " + error.message);
+
+        if (!person) {
+          person = { id: 'p_' + Date.now(), name: personName, role: '', finance: [] };
+          const list = getPeopleList(targetScope);
+          list.unshift(person);
+          setPeopleList(targetScope, list);
+        }
+
+        const time = new Date().toTimeString().slice(0, 5);
+        person.finance.unshift({ id: 'f_' + Date.now(), amount, date: getTodayStr(), time, note });
+        saveData();
+        openPerson(targetScope, person.id);
+        return showVoiceToast('Money Added ✓', `${formatINR(amount)} to ${person.name} (${targetScope})`, 4500);
+      }
+
+      // 3. Add Person command: "add person Suresh" or "add cafe person Mohan"
+      const personMatch = text.match(/add\s+(?:(cafe|resort)\s+)?person\s+(.+)/i);
+      if (personMatch) {
+        const scope = personMatch[1] ? personMatch[1].toLowerCase() : activeScope;
+        const name = personMatch[2].trim();
+        const list = getPeopleList(scope);
+        const newPerson = { id: 'p_' + Date.now(), name, role: '', finance: [] };
+        list.unshift(newPerson);
+        setPeopleList(scope, list);
+        saveData();
+        openPerson(scope, newPerson.id);
+        return showVoiceToast('Account Added ✓', `${name} (${scope})`, 4000);
+      }
+
+      // 4. Add Event command (flexible: triggers on "event" OR any recognized spoken date)
+      const parsedDate = parseSpokenDate(lower);
+      if (lower.includes('event') || parsedDate) {
+        const scope = lower.includes('cafe') ? 'cafe' : (lower.includes('resort') ? 'resort' : calendarScope);
+        const dateStr = parsedDate ? parsedDate.dateStr : getTodayStr();
+
+        let title = text
+          .replace(/\b(add|new|create|save|schedule)\b/gi, '')
+          .replace(/\b(cafe|resort)\b/gi, '')
+          .replace(/\bevent\b/gi, '')
+          .trim();
+
+        if (parsedDate) {
+          const escaped = parsedDate.matched.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          title = title.replace(new RegExp(`\\bon\\s+${escaped}`, 'i'), '');
+          title = title.replace(new RegExp(escaped, 'i'), '');
+        }
+        title = title.replace(/\s+\bon\b\s*$/i, '').replace(/\s+/g, ' ').trim() || 'New Event';
+
+        const time = new Date().toTimeString().slice(0, 5);
+        const list = getEventsList(scope);
+        list.push({ id: 'ev_' + Date.now(), date: dateStr, time, title, note: 'Added by voice' });
+        setEventsList(scope, list);
+        saveData();
+
+        calendarScope = scope;
+        navigate('calendar');
+        openDayModal(dateStr);
+        return showVoiceToast('Event Added ✓', `${title} — ${formatDate(dateStr)} (${scope})`, 4500);
+      }
+
+      showVoiceToast('Heard', `"${text}" — try: "add event shadi on 24 January 2027"`, 4500);
     }
-}
 
-function confirmDeleteBooking(bookingId) {
-    bookingToDelete = bookingId;
-    confirmMessageElement.textContent = "Are you sure you want to delete this booking? This action cannot be undone.";
-    showModal(confirmationModal);
-}
+    // ---------- Field-Level Voice Input ----------
+    function startVoiceInput(inputId, btn) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert('Voice input is not supported in this browser. Please use Google Chrome.');
+        return;
+      }
 
-async function executeDeleteBooking() {
-    try {
-        const bookingRef = firebase.database().ref(`data/resortBookings/${bookingToDelete}`);
-        await bookingRef.remove();
-        showMessage(modalMessageElement, "Booking deleted successfully!", false);
-        bookingToDelete = null;
-        hideModal(confirmationModal);
-        // No explicit refresh needed as onValue listener will update
-    } catch (error) {
-        console.error("Error deleting booking:", error);
-        showMessage(modalMessageElement, "Error deleting booking: " + error.message);
+      if (activeRecognition) {
+        activeRecognition.stop();
+        activeRecognition = null;
+      }
+
+      const input = document.getElementById(inputId);
+      const originalPlaceholder = input.placeholder;
+      const lang = document.getElementById('voiceLangSelect').value || 'en-IN';
+
+      const recognition = new SpeechRecognition();
+      activeRecognition = recognition;
+      recognition.lang = lang;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      btn.classList.add('mic-listening');
+      input.placeholder = 'Listening... speak now';
+
+      recognition.onresult = (event) => {
+        const text = event.results[0][0].transcript.trim();
+        if (input.type === 'number') {
+          const digits = text.replace(/[^\d.]/g, '');
+          if (digits) input.value = digits;
+        } else {
+          input.value = input.value ? input.value + ' ' + text : text;
+        }
+      };
+
+      recognition.onerror = () => {
+        alert('Could not hear clearly. Please allow mic access and try again.');
+      };
+
+      recognition.onend = () => {
+        btn.classList.remove('mic-listening');
+        input.placeholder = originalPlaceholder;
+        activeRecognition = null;
+      };
+
+      recognition.start();
     }
-}
 
-function cancelDeleteBooking() {
-    bookingToDelete = null;
-    hideModal(confirmationModal);
-}
+    // ---------- Storage Helpers ----------
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        resortPeople: [],
+        cafePeople: [],
+        resortEvents: [],
+        cafeEvents: []
+      };
+    }
 
-// Main Dashboard rendering function
-function renderResortDashboard() {
-    let searchTermCategory = '';
-    let searchTermDate = '';
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    }
 
-    const filterBookings = () => {
-        return bookings.filter(booking => {
-            const room = rooms.find(r => r.id === booking.roomId);
-            const categoryMatch = searchTermCategory === '' || (room && room.type.toLowerCase().includes(searchTermCategory.toLowerCase()));
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
 
-            let dateMatch = true;
-            if (searchTermDate !== '') {
-                const searchDate = new Date(searchTermDate);
-                const bookingCheckIn = new Date(booking.checkInDate);
-                const bookingCheckOut = new Date(booking.checkOutDate);
-                bookingCheckOut.setDate(bookingCheckOut.getDate() + 1); // Make checkout inclusive for search
+    function getTomorrowStr() {
+      const t = new Date();
+      t.setDate(t.getDate() + 1);
+      return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    }
 
-                dateMatch = searchDate >= bookingCheckIn && searchDate < bookingCheckOut;
-            }
-            return categoryMatch && dateMatch;
-        });
-    };
+    function formatINR(num) {
+      return '₹' + Number(num || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    }
 
-    const updateDashboardContent = () => {
-        const filteredBookings = filterBookings();
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
 
-        const roomStatusHtml = rooms.map(room => {
-            const { status, guestName, checkIn } = getRoomStatus(room.id);
-            const typeColor = roomTypeColors[room.type] || roomTypeColors['default'];
-            let statusText = '';
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
 
-            if (status === 'occupied') {
-                statusText = `Occupied by ${guestName}`;
-            } else if (status === 'booked') {
-                statusText = `Booked by ${guestName} (from ${new Date(checkIn).toLocaleDateString()})`;
-            } else {
-                statusText = 'Available';
-            }
+    function getPeopleList(scope) {
+      return scope === 'cafe' ? appData.cafePeople : appData.resortPeople;
+    }
 
-            return `
-                <div class="p-4 rounded-lg shadow-sm cursor-pointer border border-gray-200 hover:shadow-md transition duration-200 ${typeColor.bg} ${typeColor.text}"
-                    data-room-id="${room.id}">
-                    <h3 class="text-xl font-bold mb-1">Room ${room.number}</h3>
-                    <p class="text-sm font-medium">${room.type}</p>
-                    <p class="text-sm">Capacity: ${room.capacity}</p>
-                    <p class="mt-2 text-sm font-semibold">${statusText}</p>
-                </div>
-            `;
-        }).join('');
+    function setPeopleList(scope, list) {
+      if (scope === 'cafe') appData.cafePeople = list;
+      else appData.resortPeople = list;
+    }
 
-        const bookingsTableBodyHtml = filteredBookings.length > 0 ?
-            filteredBookings.map(booking => {
-                const checkInDate = new Date(booking.checkInDate);
-                const checkOutDate = new Date(booking.checkOutDate);
-                const diffTime = Math.abs(checkOutDate - checkInDate);
-                const totalNights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                const room = rooms.find(r => r.id === booking.roomId);
-                const baseRoomRateBooking = (booking.roomRate * booking.numPersons * totalNights);
-                const gstAmount = calculateGST(baseRoomRateBooking);
-                const totalAmount = baseRoomRateBooking + booking.additionalCharges + gstAmount;
+    function getEventsList(scope) {
+      return scope === 'cafe' ? appData.cafeEvents : appData.resortEvents;
+    }
 
-                return `
-                    <tr class="hover:bg-gray-50">
-                        <td class="py-3 px-4 whitespace-nowrap text-sm text-gray-900">${booking.guestName}</td>
-                        <td class="py-3 px-4 whitespace-nowrap text-sm text-gray-900">Room ${room?.number || 'N/A'}</td>
-                        <td class="py-3 px-4 whitespace-nowrap text-sm text-gray-900">${room?.type || 'N/A'}</td>
-                        <td class="py-3 px-4 whitespace-nowrap text-sm text-gray-900">${booking.numPersons || 'N/A'}</td>
-                        <td class="py-3 px-4 whitespace-nowrap text-sm text-gray-900">${checkInDate.toLocaleDateString()}</td>
-                        <td class="py-3 px-4 whitespace-nowrap text-sm text-gray-900">${checkOutDate.toLocaleDateString()}</td>
-                        <td class="py-3 px-4 whitespace-nowrap text-sm text-gray-900">${totalNights}</td>
-                        <td class="py-3 px-4 whitespace-nowrap text-sm text-gray-900">${booking.roomRate.toFixed(2)}</td>
-                        <td class="py-3 px-4 whitespace-nowrap text-sm text-gray-900">${gstAmount.toFixed(2)}</td>
-                        <td class="py-3 px-4 whitespace-nowrap text-sm text-gray-900">${booking.additionalCharges.toFixed(2)}</td>
-                        <td class="py-3 px-4 whitespace-nowrap text-sm text-gray-900">${totalAmount.toFixed(2)}</td>
-                        <td class="py-3 px-4 whitespace-nowrap text-sm font-medium">
-                            <div class="flex space-x-2">
-                                <button data-booking-id="${booking.id}" class="edit-booking-btn text-blue-600 hover:text-blue-900 transition duration-200 p-1 rounded-md hover:bg-blue-50" title="Edit Booking">
-                                    ${EditIcon}
-                                </button>
-                                <button data-booking-id="${booking.id}" class="delete-booking-btn text-red-600 hover:text-red-900 transition duration-200 p-1 rounded-md hover:bg-red-50" title="Delete Booking">
-                                    ${TrashIcon}
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('') :
-            `<tr><td colspan="12" class="py-8 text-center text-gray-500 text-lg">No bookings found matching your search criteria.</td></tr>`;
+    function setEventsList(scope, list) {
+      if (scope === 'cafe') appData.cafeEvents = list;
+      else appData.resortEvents = list;
+    }
 
-        appDiv.innerHTML = `
-            <div class="flex flex-col h-screen">
-                <header class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-4 shadow-lg flex items-center justify-between">
-                    <h1 class="text-2xl font-bold">Him River Resort - Dashboard</h1>
-                    <div class="flex items-center space-x-4">
-                        <span class="text-sm">User ID: ${currentUser.uid.substring(0, 8)}...</span>
-                        <button id="logoutBtn" class="flex items-center space-x-2 bg-white text-blue-600 px-4 py-2 rounded-lg font-semibold hover:bg-gray-100 transition duration-300 shadow">
-                            ${LogOutIcon}
-                            <span>Logout</span>
-                        </button>
-                    </div>
-                </header>
+    function getPersonTotal(p) {
+      return p.finance.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    }
 
-                <main class="flex-1 p-6 overflow-auto">
-                    <section class="mb-8 bg-white p-6 rounded-xl shadow-md">
-                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Room Status Overview</h2>
-                        <div id="roomStatusGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                            ${roomStatusHtml}
-                        </div>
-                    </section>
+    // ---------- Navigation ----------
+    function navigate(view) {
+      ['view-home', 'view-calendar', 'view-accounts', 'view-person'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById('backBtn').classList.add('hidden');
 
-                    <section class="bg-white p-6 rounded-xl shadow-md">
-                        <div class="flex flex-col sm:flex-row items-center justify-between mb-4 gap-4">
-                            <h2 class="text-2xl font-semibold text-gray-800">Recent Bookings</h2>
-                            <div class="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-                                <input
-                                    type="text"
-                                    id="searchTermCategory"
-                                    placeholder="Search by Room Category"
-                                    class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 w-full sm:w-48"
-                                    value="${searchTermCategory}"
-                                />
-                                <input
-                                    type="date"
-                                    id="searchTermDate"
-                                    placeholder="Search by Date"
-                                    class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 w-full sm:w-48"
-                                    value="${searchTermDate}"
-                                />
-                                <button
-                                    id="addNewBookingBtn"
-                                    class="flex items-center space-x-2 bg-blue-600 text-white px-5 py-2 rounded-lg font-semibold hover:bg-blue-700 transition duration-300 shadow-md w-full sm:w-auto justify-center"
-                                >
-                                    ${PlusCircleIcon}
-                                    <span>Add New Booking</span>
-                                </button>
-                            </div>
-                        </div>
+      ['home', 'calendar', 'resort', 'cafe'].forEach(key => {
+        document.getElementById('nav-' + key).className =
+          'flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500 transition';
+      });
 
-                        <div class="overflow-x-auto">
-                            <table class="min-w-full bg-white rounded-lg border border-gray-200">
-                                <thead class="bg-gray-50 border-b border-gray-200">
-                                    <tr>
-                                        <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Guest Name</th>
-                                        <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Room No.</th>
-                                        <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Room Type</th>
-                                        <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Persons</th>
-                                        <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Check-in</th>
-                                        <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Check-out</th>
-                                        <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nights</th>
-                                        <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rate (₹/person)</th>
-                                        <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">GST (₹)</th>
-                                        <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Add. Charges (₹)</th>
-                                        <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total (₹)</th>
-                                        <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-200">
-                                    ${bookingsTableBodyHtml}
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-                </main>
+      if (view === 'home') {
+        document.getElementById('view-home').classList.remove('hidden');
+        document.getElementById('headerTitle').textContent = 'Him River Resort';
+        document.getElementById('headerSubtitle').textContent = 'Resort & Cafe Manager';
+        document.getElementById('nav-home').className =
+          'flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-teal-700 transition';
+        renderHome();
+      } else if (view === 'calendar') {
+        document.getElementById('view-calendar').classList.remove('hidden');
+        document.getElementById('headerTitle').textContent = 'Calendar';
+        document.getElementById('headerSubtitle').textContent = 'Scroll months & tap any date';
+        document.getElementById('nav-calendar').className =
+          'flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-indigo-700 transition';
+        renderScrollCalendar(true);
+      } else if (view === 'resort' || view === 'cafe') {
+        activeScope = view;
+        document.getElementById('view-accounts').classList.remove('hidden');
+        const isCafe = view === 'cafe';
+        document.getElementById('headerTitle').textContent = isCafe ? 'Cafe Accounts' : 'Resort Accounts';
+        document.getElementById('headerSubtitle').textContent = `${getPeopleList(view).length} account(s)`;
+        document.getElementById('nav-' + view).className =
+          `flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${isCafe ? 'text-amber-700' : 'text-teal-700'} transition`;
+        renderAccounts();
+      } else if (view === 'person') {
+        document.getElementById('view-person').classList.remove('hidden');
+        document.getElementById('backBtn').classList.remove('hidden');
+        const isCafe = activeScope === 'cafe';
+        document.getElementById('nav-' + activeScope).className =
+          `flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${isCafe ? 'text-amber-700' : 'text-teal-700'} transition`;
+        renderPersonDetail();
+      }
+      if (view !== 'calendar') window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function goBackFromPerson() {
+      currentPersonId = null;
+      navigate(activeScope);
+    }
+
+    // ---------- Home ----------
+    function renderHome() {
+      const rTotal = appData.resortPeople.reduce((s, p) => s + getPersonTotal(p), 0);
+      const cTotal = appData.cafePeople.reduce((s, p) => s + getPersonTotal(p), 0);
+
+      document.getElementById('homeResortTotal').textContent = formatINR(rTotal);
+      document.getElementById('homeResortCount').textContent = `${appData.resortPeople.length} account(s)`;
+      document.getElementById('homeCafeTotal').textContent = formatINR(cTotal);
+      document.getElementById('homeCafeCount').textContent = `${appData.cafePeople.length} account(s)`;
+      document.getElementById('homeCombinedTotal').textContent = formatINR(rTotal + cTotal);
+
+      const allFin = [];
+      appData.resortPeople.forEach(p => p.finance.forEach(f => allFin.push({ ...f, name: p.name, id: p.id, scope: 'resort' })));
+      appData.cafePeople.forEach(p => p.finance.forEach(f => allFin.push({ ...f, name: p.name, id: p.id, scope: 'cafe' })));
+      allFin.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+
+      const finBox = document.getElementById('homeRecentPayments');
+      if (allFin.length === 0) {
+        finBox.innerHTML = '<p class="text-center py-4 text-slate-400">No payments added yet.</p>';
+      } else {
+        finBox.innerHTML = allFin.slice(0, 5).map(f => `
+          <div onclick="openPerson('${f.scope}', '${f.id}')" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 active:bg-slate-100 cursor-pointer">
+            <div>
+              <p class="font-semibold text-slate-800">${escapeHtml(f.name)} <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${f.scope === 'cafe' ? 'bg-amber-100 text-amber-800' : 'bg-teal-100 text-teal-800'}">${f.scope}</span></p>
+              <p class="text-xs text-slate-500">${formatDate(f.date)} • ${f.time}</p>
             </div>
+            <p class="font-bold ${f.scope === 'cafe' ? 'text-amber-700' : 'text-teal-700'}">${formatINR(f.amount)}</p>
+          </div>
+        `).join('');
+      }
+
+      const today = getTodayStr();
+      const tomorrow = getTomorrowStr();
+      const upcomingEvents = [
+        ...appData.resortEvents.filter(e => e.date >= today).map(e => ({ ...e, scope: 'resort' })),
+        ...appData.cafeEvents.filter(e => e.date >= today).map(e => ({ ...e, scope: 'cafe' }))
+      ].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+
+      const evBox = document.getElementById('homeUpcomingEvents');
+      if (upcomingEvents.length === 0) {
+        evBox.innerHTML = '<p class="text-center py-4 text-slate-400">No upcoming events.</p>';
+      } else {
+        evBox.innerHTML = upcomingEvents.slice(0, 10).map(ev => {
+          const badge = ev.date === today ? 'Today' : (ev.date === tomorrow ? 'Tomorrow' : formatDate(ev.date));
+          return `
+            <div onclick="calendarScope='${ev.scope}'; navigate('calendar'); openDayModal('${ev.date}')" class="flex items-center justify-between p-2.5 rounded-xl bg-indigo-50/70 cursor-pointer active:bg-indigo-100">
+              <div>
+                <p class="font-semibold text-slate-800">${escapeHtml(ev.title)}</p>
+                <p class="text-xs text-slate-500">${ev.time} • <span class="uppercase font-semibold">${ev.scope}</span></p>
+              </div>
+              <span class="text-xs font-semibold text-indigo-700 bg-white px-2 py-1 rounded-lg border border-indigo-100">${badge}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // ---------- Scrollable Calendar ----------
+    function switchCalendarScope(scope) {
+      calendarScope = scope;
+      const rBtn = document.getElementById('calSwitchResort');
+      const cBtn = document.getElementById('calSwitchCafe');
+      if (scope === 'resort') {
+        rBtn.className = 'py-2 text-sm font-bold rounded-lg bg-white text-teal-700 shadow-sm transition';
+        cBtn.className = 'py-2 text-sm font-bold rounded-lg text-slate-600 transition';
+      } else {
+        cBtn.className = 'py-2 text-sm font-bold rounded-lg bg-white text-amber-700 shadow-sm transition';
+        rBtn.className = 'py-2 text-sm font-bold rounded-lg text-slate-600 transition';
+      }
+      renderScrollCalendar(false);
+    }
+
+    function renderScrollCalendar(scrollToToday) {
+      const container = document.getElementById('scrollCalendarContainer');
+      const events = getEventsList(calendarScope);
+      const eventCountByDate = {};
+      events.forEach(ev => {
+        eventCountByDate[ev.date] = (eventCountByDate[ev.date] || 0) + 1;
+      });
+
+      const todayStr = getTodayStr();
+      const now = new Date();
+      const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const isCafe = calendarScope === 'cafe';
+      const todayClass = isCafe
+        ? 'bg-amber-600 text-white font-extrabold shadow-md ring-2 ring-amber-300'
+        : 'bg-teal-700 text-white font-extrabold shadow-md ring-2 ring-teal-300';
+      const dotClass = isCafe ? 'bg-amber-500' : 'bg-teal-600';
+
+      let html = '';
+      for (let offset = -3; offset <= 12; offset++) {
+        const mDate = new Date(currentMonthStart.getFullYear(), currentMonthStart.getMonth() + offset, 1);
+        const year = mDate.getFullYear();
+        const month = mDate.getMonth();
+        const monthLabel = mDate.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+        const firstDayOfWeek = mDate.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const isCurrentMonth = offset === 0;
+
+        html += `
+          <div ${isCurrentMonth ? 'id="current-month-block"' : ''} class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100">
+            <h3 class="text-sm font-extrabold ${isCurrentMonth ? (isCafe ? 'text-amber-700' : 'text-teal-700') : 'text-slate-700'} mb-2.5 px-1">
+              ${monthLabel} ${isCurrentMonth ? '<span class="ml-1 text-[10px] font-bold uppercase bg-slate-100 px-2 py-0.5 rounded-full text-slate-600">This Month</span>' : ''}
+            </h3>
+            <div class="grid grid-cols-7 gap-1 text-center">
         `;
 
-        // Attach event listeners after rendering
-        document.getElementById('logoutBtn').addEventListener('click', handleLogout);
-        document.getElementById('addNewBookingBtn').addEventListener('click', () => openBookingModal(null));
-
-        const roomCards = document.querySelectorAll('#roomStatusGrid > div');
-        roomCards.forEach(card => {
-            card.addEventListener('click', (event) => {
-                const roomId = event.currentTarget.dataset.roomId;
-                const room = rooms.find(r => r.id === roomId);
-                if (room) {
-                    openBookingModal(room);
-                }
-            });
-        });
-
-        const searchTermCategoryInput = document.getElementById('searchTermCategory');
-        const searchTermDateInput = document.getElementById('searchTermDate');
-
-        searchTermCategoryInput.addEventListener('input', (e) => {
-            searchTermCategory = e.target.value;
-            updateDashboardContent(); // Re-render for filtering
-        });
-        searchTermDateInput.addEventListener('change', (e) => { // Use change for date input
-            searchTermDate = e.target.value;
-            updateDashboardContent(); // Re-render for filtering
-        });
-
-        document.querySelectorAll('.edit-booking-btn').forEach(button => {
-            button.addEventListener('click', (event) => {
-                const bookingId = event.currentTarget.dataset.bookingId;
-                const booking = bookings.find(b => b.id === bookingId);
-                openBookingModal(null, booking); // Pass null for selectedRoom to indicate editing
-            });
-        });
-
-        document.querySelectorAll('.delete-booking-btn').forEach(button => {
-            button.addEventListener('click', (event) => {
-                const bookingId = event.currentTarget.dataset.bookingId;
-                confirmDeleteBooking(bookingId);
-            });
-        });
-    };
-
-    updateDashboardContent(); // Initial render of dashboard
-
-    // Real-time listeners for rooms and bookings
-    const roomsRef = db.ref('data/resortRooms');
-    const bookingsRef = db.ref('data/resortBookings');
-    const initialSetupRef = db.ref('data/initialSetup');
-
-    // Check and initialize dummy rooms if not already
-    initialSetupRef.once('value', (snapshot) => {
-        if (!snapshot.exists() || !snapshot.val().initialized) {
-            const roomCategories = {
-                'Mud House': { count: 7, capacity: 4, price: 5000 },
-                'Deluxe': { count: 2, capacity: 2, price: 3000 },
-                'Primium luxery': { count: 3, capacity: 2, price: 3500 },
-                'Maharaja Room': { count: 6, capacity: 5, price: 6000 },
-                'Standard River View': { count: 4, capacity: 3, price: 4000 },
-            };
-
-            let currentRoomNumber = 101;
-            const defaultRooms = {};
-            for (const categoryName in roomCategories) {
-                const category = roomCategories[categoryName];
-                for (let i = 0; i < category.count; i++) {
-                    if (currentRoomNumber === 113) {
-                        currentRoomNumber++;
-                    }
-                    defaultRooms[currentRoomNumber.toString()] = { // Use room number as ID
-                        id: currentRoomNumber.toString(),
-                        number: currentRoomNumber,
-                        type: categoryName,
-                        capacity: category.capacity,
-                        price: category.price,
-                        status: 'available'
-                    };
-                    currentRoomNumber++;
-                }
-            }
-            roomsRef.set(defaultRooms)
-                .then(() => {
-                    initialSetupRef.set({ initialized: true });
-                    console.log("Default rooms created in Realtime Database.");
-                })
-                .catch(error => {
-                    console.error("Error setting up initial rooms:", error);
-                });
+        for (let b = 0; b < firstDayOfWeek; b++) {
+          html += `<div class="h-11"></div>`;
         }
-    }, (error) => {
-        console.error("Error checking initial setup:", error);
-    });
 
-    roomsRef.on('value', (snapshot) => {
-        const data = snapshot.val();
-        if (data) {
-            rooms = Object.keys(data).map(key => ({ id: key, ...data[key] })).sort((a, b) => a.number - b.number);
-        } else {
-            rooms = [];
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const isToday = dStr === todayStr;
+          const count = eventCountByDate[dStr] || 0;
+
+          html += `
+            <button onclick="openDayModal('${dStr}')" class="relative h-11 rounded-xl flex flex-col items-center justify-center text-sm transition active:scale-95 ${
+              isToday ? todayClass : 'text-slate-700 hover:bg-slate-100'
+            }">
+              <span>${day}</span>
+              ${count > 0 ? `<span class="absolute bottom-1 w-1.5 h-1.5 rounded-full ${isToday ? 'bg-white' : dotClass}"></span>` : ''}
+            </button>
+          `;
         }
-        updateDashboardContent(); // Re-render when rooms data changes
-    }, (error) => {
-        console.error("Error fetching rooms:", error);
-    });
 
-    bookingsRef.on('value', (snapshot) => {
-        const data = snapshot.val();
-        if (data) {
-            bookings = Object.keys(data).map(key => ({ id: key, ...data[key] }));
-            bookings.sort((a, b) => new Date(b.checkInDate) - new Date(a.checkInDate)); // Sort by checkInDate descending
-        } else {
-            bookings = [];
-        }
-        updateDashboardContent(); // Re-render when bookings data changes
-    }, (error) => {
-        console.error("Error fetching bookings:", error);
-    });
-}
+        html += `</div></div>`;
+      }
 
-// --- Main Application Rendering Logic ---
-function renderApp() {
-    if (currentUser) {
-        renderResortDashboard();
-    } else {
-        renderAuthScreen();
+      container.innerHTML = html;
+
+      if (scrollToToday) {
+        setTimeout(() => {
+          const el = document.getElementById('current-month-block');
+          if (el) el.scrollIntoView({ behavior: 'instant', block: 'start' });
+        }, 30);
+      }
     }
-}
 
-// Event Listeners for Modals (global, as modals are always in the DOM)
-closeBookingModalBtn.addEventListener('click', closeBookingModal);
-bookingForm.addEventListener('submit', handleSaveBooking);
-cancelConfirmBtn.addEventListener('click', cancelDeleteBooking);
-executeConfirmBtn.addEventListener('click', executeDeleteBooking);
+    function openDayModal(dateStr) {
+      selectedDateStr = dateStr;
+      document.getElementById('dayModal').classList.remove('hidden');
+      document.getElementById('dayModalTitle').textContent = formatDate(dateStr);
+      document.getElementById('dayModalSubtitle').textContent = calendarScope === 'cafe' ? 'Cafe Calendar Events' : 'Resort Calendar Events';
+      document.getElementById('dayEvTitle').value = '';
+      document.getElementById('dayEvNote').value = '';
+      document.getElementById('dayEvTime').value = new Date().toTimeString().slice(0, 5);
+      renderDayEvents();
+    }
 
-// Initialize Firebase and render the app on page load
-document.addEventListener('DOMContentLoaded', initializeFirebase);
-    </script>
+    function closeDayModal() {
+      document.getElementById('dayModal').classList.add('hidden');
+      selectedDateStr = null;
+    }
+
+    function renderDayEvents() {
+      const list = getEventsList(calendarScope)
+        .filter(e => e.date === selectedDateStr)
+        .sort((a, b) => a.time.localeCompare(b.time));
+
+      const box = document.getElementById('dayEventsList');
+      if (list.length === 0) {
+        box.innerHTML = '<p class="text-center text-xs text-slate-400 py-3">No events on this date yet.</p>';
+      } else {
+        box.innerHTML = list.map(ev => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-sm text-slate-800">${escapeHtml(ev.title)}</p>
+              <p class="text-xs text-indigo-600 font-medium">${ev.time}${ev.note ? ' • ' + escapeHtml(ev.note) : ''}</p>
+            </div>
+            <button onclick="deleteDayEvent('${ev.id}')" class="text-xs font-semibold text-red-600 bg-red-50 px-2.5 py-1.5 rounded-lg">Delete</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function addEventForSelectedDay(e) {
+      e.preventDefault();
+      if (!selectedDateStr) return;
+      const title = document.getElementById('dayEvTitle').value.trim();
+      const time = document.getElementById('dayEvTime').value;
+      const note = document.getElementById('dayEvNote').value.trim();
+      if (!title) return;
+
+      const list = getEventsList(calendarScope);
+      list.push({ id: 'ev_' + Date.now(), date: selectedDateStr, time, title, note });
+      setEventsList(calendarScope, list);
+      saveData();
+      document.getElementById('dayEvTitle').value = '';
+      document.getElementById('dayEvNote').value = '';
+      renderDayEvents();
+      renderScrollCalendar(false);
+    }
+
+    function deleteDayEvent(eventId) {
+      if (!confirm('Delete this event?')) return;
+      const list = getEventsList(calendarScope).filter(e => e.id !== eventId);
+      setEventsList(calendarScope, list);
+      saveData();
+      renderDayEvents();
+      renderScrollCalendar(false);
+    }
+
+    // ---------- Accounts (Resort & Cafe) ----------
+    function renderAccounts() {
+      const isCafe = activeScope === 'cafe';
+      const people = getPeopleList(activeScope);
+      const totalAll = people.reduce((s, p) => s + getPersonTotal(p), 0);
+
+      document.getElementById('accountsSectionTitle').textContent = isCafe ? 'Cafe Accounts' : 'Resort Accounts';
+      document.getElementById('accountsSectionTotal').textContent = `Total given: ${formatINR(totalAll)}`;
+      document.getElementById('addPersonBtn').className =
+        `${isCafe ? 'bg-amber-600 hover:bg-amber-700' : 'bg-teal-600 hover:bg-teal-700'} text-white text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition`;
+
+      const list = document.getElementById('accountsList');
+      if (people.length === 0) {
+        list.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300">
+            <p class="text-slate-500 font-medium">No ${isCafe ? 'Cafe' : 'Resort'} accounts yet</p>
+            <p class="text-xs text-slate-400 mt-1">Tap "+ Add Person" to create an account.</p>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = people.map(p => {
+        const total = getPersonTotal(p);
+        return `
+          <div onclick="openPerson('${activeScope}', '${p.id}')" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between active:scale-[0.99] transition cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-full ${isCafe ? 'bg-amber-100 text-amber-800' : 'bg-teal-100 text-teal-800'} font-bold flex items-center justify-center shrink-0 text-base">
+                ${escapeHtml(p.name.charAt(0).toUpperCase())}
+              </div>
+              <div class="min-w-0">
+                <p class="font-bold text-slate-800 truncate">${escapeHtml(p.name)}</p>
+                <p class="text-xs text-slate-500 truncate">${p.role ? escapeHtml(p.role) + ' • ' : ''}${p.finance.length} payment(s)</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="text-right">
+                <p class="text-[11px] text-slate-400">Total</p>
+                <p class="font-extrabold ${isCafe ? 'text-amber-700' : 'text-teal-700'} text-sm">${formatINR(total)}</p>
+              </div>
+              <button onclick="deletePersonById('${p.id}', event)" class="p-2 text-slate-400 hover:text-red-600 rounded-lg">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openAddPersonModal() {
+      document.getElementById('addPersonModalTitle').textContent = activeScope === 'cafe' ? 'Add Cafe Person' : 'Add Resort Person';
+      document.getElementById('addPersonModal').classList.remove('hidden');
+      document.getElementById('newPersonName').value = '';
+      document.getElementById('newPersonRole').value = '';
+      setTimeout(() => document.getElementById('newPersonName').focus(), 100);
+    }
+
+    function closeAddPersonModal() {
+      document.getElementById('addPersonModal').classList.add('hidden');
+    }
+
+    function addPerson(e) {
+      e.preventDefault();
+      const name = document.getElementById('newPersonName').value.trim();
+      const role = document.getElementById('newPersonRole').value.trim();
+      if (!name) return;
+
+      const list = getPeopleList(activeScope);
+      const newPerson = { id: 'p_' + Date.now(), name, role, finance: [] };
+      list.unshift(newPerson);
+      setPeopleList(activeScope, list);
+      saveData();
+      closeAddPersonModal();
+      openPerson(activeScope, newPerson.id);
+    }
+
+    function deletePersonById(id, event) {
+      event.stopPropagation();
+      const list = getPeopleList(activeScope);
+      const person = list.find(p => p.id === id);
+      if (!person) return;
+      if (confirm(`Delete "${person.name}" and all their payment history?`)) {
+        setPeopleList(activeScope, list.filter(p => p.id !== id));
+        saveData();
+        renderAccounts();
+      }
+    }
+
+    function openPerson(scope, id) {
+      activeScope = scope;
+      currentPersonId = id;
+      const now = new Date();
+      document.getElementById('finDate').value = getTodayStr();
+      document.getElementById('finTime').value = now.toTimeString().slice(0, 5);
+      navigate('person');
+    }
+
+    function renderPersonDetail() {
+      const person = getPeopleList(activeScope).find(p => p.id === currentPersonId);
+      if (!person) return navigate(activeScope);
+
+      const isCafe = activeScope === 'cafe';
+      document.getElementById('headerTitle').textContent = person.name;
+      document.getElementById('headerSubtitle').textContent = `${isCafe ? 'Cafe' : 'Resort'} Account${person.role ? ' • ' + person.role : ''}`;
+      document.getElementById('personTotalAmount').textContent = formatINR(getPersonTotal(person));
+      document.getElementById('personTotalAmount').className = `text-2xl font-extrabold ${isCafe ? 'text-amber-700' : 'text-teal-700'}`;
+      document.getElementById('saveMoneyBtn').className =
+        `w-full ${isCafe ? 'bg-amber-600 hover:bg-amber-700' : 'bg-teal-600 hover:bg-teal-700'} active:scale-[0.99] text-white font-semibold py-2.5 rounded-xl text-sm transition`;
+
+      const finList = document.getElementById('personFinanceList');
+      if (person.finance.length === 0) {
+        finList.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-400 border border-slate-100">No money entries yet.</div>';
+      } else {
+        finList.innerHTML = person.finance.map(f => `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold ${isCafe ? 'text-amber-700' : 'text-teal-700'} text-base">${formatINR(f.amount)}</p>
+              <p class="text-xs text-slate-500 mt-0.5">${formatDate(f.date)} at ${f.time}</p>
+              ${f.note ? `<p class="text-xs text-slate-700 mt-1">${escapeHtml(f.note)}</p>` : ''}
+            </div>
+            <button onclick="deleteFinanceEntry('${f.id}')" class="text-xs text-red-600 bg-red-50 hover:bg-red-100 px-2.5 py-1.5 rounded-lg font-semibold shrink-0">
+              Delete
+            </button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function addFinanceEntry(e) {
+      e.preventDefault();
+      const list = getPeopleList(activeScope);
+      const person = list.find(p => p.id === currentPersonId);
+      if (!person) return;
+
+      const amount = parseFloat(document.getElementById('finAmount').value);
+      const date = document.getElementById('finDate').value;
+      const time = document.getElementById('finTime').value;
+      const note = document.getElementById('finNote').value.trim();
+      if (!amount || amount <= 0) return;
+
+      person.finance.unshift({ id: 'f_' + Date.now(), amount, date, time, note });
+      saveData();
+      document.getElementById('finAmount').value = '';
+      document.getElementById('finNote').value = '';
+      renderPersonDetail();
+    }
+
+    function deleteFinanceEntry(entryId) {
+      const person = getPeopleList(activeScope).find(p => p.id === currentPersonId);
+      if (!person) return;
+      if (confirm('Delete this money entry?')) {
+        person.finance = person.finance.filter(f => f.id !== entryId);
+        saveData();
+        renderPersonDetail();
+      }
+    }
+
+    function deleteCurrentPerson() {
+      const list = getPeopleList(activeScope);
+      const person = list.find(p => p.id === currentPersonId);
+      if (!person) return;
+      if (confirm(`Delete "${person.name}" and all their records?`)) {
+        setPeopleList(activeScope, list.filter(p => p.id !== currentPersonId));
+        saveData();
+        currentPersonId = null;
+        navigate(activeScope);
+      }
+    }
+
+    // ---------- Init ----------
+    navigate('home');
+  </script>
 </body>
 </html>
