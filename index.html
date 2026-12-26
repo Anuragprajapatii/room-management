@@ -1080,6 +1080,26 @@
       }
     }
 
+    recognition.onerror = (event) => {
+  const err = event.error;
+  let msg = `Error: ${err}`;
+
+  if (err === 'not-allowed' || err === 'service-not-allowed') {
+    msg = 'Mic blocked. Tap the lock icon in Chrome address bar → Permissions → Microphone → Allow, or open via HTTPS.';
+  } else if (err === 'no-speech') {
+    msg = 'No speech detected. Tap the mic and speak right away.';
+  } else if (err === 'network') {
+    msg = 'Network error. Check your internet connection for voice recognition.';
+  } else if (err === 'audio-capture') {
+    msg = 'No microphone found or another app is using it.';
+  } else if (err === 'aborted') {
+    msg = 'Voice input cancelled.';
+  }
+
+  showVoiceToast('Voice Error', msg, 5000);
+};
+    
+
     // ---------- Init ----------
     navigate('home');
   </script>
